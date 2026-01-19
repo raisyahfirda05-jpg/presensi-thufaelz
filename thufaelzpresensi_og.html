@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thufaelz Presension</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #4361ee; --secondary: #3f37c9; --bg-light: #f8f9fa;
+            --text-dark: #212529; --card-bg: #ffffff; --transition: 0.4s ease;
+        }
+        .dark-mode {
+            --bg-light: #121212; --text-dark: #e0e0e0; --card-bg: #1e1e1e;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-light); color: var(--text-dark); overflow: hidden; transition: background var(--transition); }
+
+        /* Slide System */
+        .slide {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            display: none; flex-direction: column; padding: 20px;
+            animation: fadeIn 0.4s ease-out; overflow-y: auto;
+        }
+        .slide.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* UI Components */
+        .card { background: var(--card-bg); padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 15px; border: 1px solid rgba(0,0,0,0.03); }
+        .btn { border: none; padding: 15px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; font-size: 1rem; margin-bottom: 10px; }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: #2ecc71; color: white; }
+        .btn-warning { background: #f1c40f; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        input { width: 100%; padding: 15px; border-radius: 12px; border: 1px solid #ddd; margin-bottom: 15px; font-size: 1rem; outline: none; transition: 0.3s; }
+
+        /* Splash Screen */
+        #splash { justify-content: center; align-items: center; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; text-align: center; }
+        .logo-icon { font-size: 80px; margin-bottom: 20px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% {transform: scale(1);} 50% {transform: scale(1.1);} 100% {transform: scale(1);} }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: var(--card-bg);
+            display: flex; justify-content: space-around; padding: 10px 0;
+            border-top: 1px solid rgba(0,0,0,0.1); z-index: 100;
+        }
+        .nav-item { color: #888; text-align: center; font-size: 0.7rem; border: none; background: none; flex: 1; }
+        .nav-item.active { color: var(--primary); font-weight: 600; }
+        .nav-item i { font-size: 1.2rem; display: block; margin-bottom: 4px; }
+
+        .subject-list { list-style: none; font-size: 0.9rem; }
+        .subject-list li { padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .history-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.05); padding: 12px 0; }
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; color: white; font-weight: bold; }
+
+        #loading { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:999; justify-content:center; align-items:center; flex-direction:column; color:white; }
+    </style>
+</head>
+<body>
+
+    <div id="loading"><i class="fas fa-spinner fa-spin fa-3x"></i><p style="margin-top:10px;">Memproses...</p></div>
+
+    <div id="splash" class="slide active">
+        <i class="fas fa-fingerprint logo-icon"></i>
+        <h1>Thufaelz Presension</h1>
+        <p>Presensi Digital Terpusat</p>
+    </div>
+
+    <div id="login" class="slide">
+        <div style="margin-top: 60px;">
+            <h2>Selamat Datang</h2>
+            <p style="color: #666; margin-bottom: 30px;">Silakan masukkan nama lengkap Anda.</p>
+            <input type="text" id="username" placeholder="Nama Lengkap">
+            <button class="btn btn-primary" onclick="handleLogin()">Masuk Aplikasi</button>
+        </div>
+    </div>
+
+    <div id="dashboard" class="slide">
+        <div style="margin-bottom: 20px;">
+            <p id="greeting" style="color: #888;"></p>
+            <h2 id="display-name">Halo!</h2>
+        </div>
+        <div class="card">
+            <h3>Pilih Status</h3>
+            <div style="margin-top: 15px;">
+                <button class="btn btn-success" onclick="submitPresence('Hadir')"><i class="fas fa-check"></i> Hadir</button>
+                <button class="btn btn-warning" onclick="submitPresence('Izin')"><i class="fas fa-envelope"></i> Izin</button>
+                <button class="btn btn-danger" onclick="submitPresence('Sakit')"><i class="fas fa-bed"></i> Sakit</button>
+            </div>
+        </div>
+        <div id="today-preview" class="card" style="border-left: 5px solid var(--primary);"></div>
+        <div style="height: 80px;"></div>
+    </div>
+
+    <div id="history" class="slide">
+        <h2>Riwayat Absen</h2>
+        <div id="history-list" style="margin-top: 15px;"></div>
+        <button class="btn btn-primary" onclick="exportCSV()"><i class="fas fa-download"></i> Export CSV</button>
+        <div style="height: 80px;"></div>
+    </div>
+
+    <div id="schedule" class="slide">
+        <h2>Jadwal Pelajaran</h2>
+        <div id="schedule-container" style="margin-top: 15px;"></div>
+        <div style="height: 80px;"></div>
+    </div>
+
+    <div id="settings" class="slide">
+        <h2>Pengaturan</h2>
+        <div class="card" style="margin-top: 15px; display: flex; justify-content: space-between; align-items: center;">
+            <span>Mode Gelap</span>
+            <button class="btn btn-primary" style="width: auto; margin-bottom: 0;" onclick="toggleDark()"><i class="fas fa-moon"></i></button>
+        </div>
+        <button class="btn btn-danger" onclick="logout()">Logout / Ganti Akun</button>
+    </div>
+
+    <nav class="bottom-nav" id="main-nav" style="display: none;">
+        <button class="nav-item active" onclick="showSlide('dashboard')"><i class="fas fa-home"></i>Home</button>
+        <button class="nav-item" onclick="showSlide('history')"><i class="fas fa-history"></i>Riwayat</button>
+        <button class="nav-item" onclick="showSlide('schedule')"><i class="fas fa-calendar-alt"></i>Jadwal</button>
+        <button class="nav-item" onclick="showSlide('settings')"><i class="fas fa-cog"></i>Menu</button>
+    </nav>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw6Tmjcc_z-8oHUbJv7nSx6NcIrNxdWzuzBbm-Q8ZKE0boCVyoN3ipukG9mXbB-25wz/exec";
+
+        const JADWAL = {
+            "Senin": ["Upacara", "Matematika", "B. Inggris Lanjut", "Biologi", "Sosiologi"],
+            "Selasa": ["B. Inggris Lanjut", "Informatika", "Matematika", "Biologi", "B. Jawa"],
+            "Rabu": ["Informatika", "PAI", "B. Indonesia", "Sosiologi"],
+            "Kamis": ["Seni Budaya", "B. Indonesia", "Sejarah", "PKWU", "PKN"],
+            "Jumat": ["B. Inggris Lanjut", "PJOK", "B. Inggris Wajib"]
+        };
+
+        function showSlide(id) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id !== 'splash' && id !== 'login') {
+                document.getElementById('main-nav').style.display = 'flex';
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.getAttribute('onclick').includes(id)));
+            }
+        }
+
+        setTimeout(() => {
+            const user = localStorage.getItem('th_user');
+            if(user) { initApp(user); showSlide('dashboard'); }
+            else { showSlide('login'); }
+        }, 2500);
+
+        function handleLogin() {
+            const n = document.getElementById('username').value;
+            if(n.length < 3) return alert("Nama minimal 3 huruf!");
+            localStorage.setItem('th_user', n);
+            initApp(n);
+            showSlide('dashboard');
+        }
+
+        function initApp(name) {
+            document.getElementById('display-name').innerText = "Halo, " + name;
+            const hr = new Date().getHours();
+            document.getElementById('greeting').innerText = hr < 11 ? "Selamat Pagi" : hr < 15 ? "Selamat Siang" : hr < 19 ? "Selamat Sore" : "Selamat Malam";
+            renderData();
+        }
+
+        async function submitPresence(st) {
+            const data = {
+                nama: localStorage.getItem('th_user'),
+                status: st,
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                jam: new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'})
+            };
+
+            document.getElementById('loading').style.display = 'flex';
+            
+            let logs = JSON.parse(localStorage.getItem('th_logs') || '[]');
+            logs.unshift(data);
+            localStorage.setItem('th_logs', JSON.stringify(logs));
+            renderHistory();
+
+            try {
+                await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data) });
+                alert("Presensi berhasil!"); 
+            } catch(e) {
+                alert("Presensi disimpan lokal (Offline).");
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function renderData() {
+            const days = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+            const today = days[new Date().getDay()];
+            const prev = document.getElementById('today-preview');
+            prev.innerHTML = JADWAL[today] ? `<h4>Jadwal Hari Ini (${today})</h4><ul class="subject-list">${JADWAL[today].map(i=>`<li>${i}</li>`).join('')}</ul>` : "<h4>Hari ini tidak ada jadwal</h4>";
+            const cont = document.getElementById('schedule-container');
+            cont.innerHTML = "";
+            Object.keys(JADWAL).forEach(d => {
+                cont.innerHTML += `<div class="card ${d===today?'active':''}"><strong>${d}</strong><ul class="subject-list">${JADWAL[d].map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+            });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const logs = JSON.parse(localStorage.getItem('th_logs') || '[]');
+            document.getElementById('history-list').innerHTML = logs.map(l => `
+                <div class="history-item">
+                    <span>${l.tanggal}<br><small>${l.jam}</small></span>
+                    <span class="status-badge" style="background:${l.status==='Hadir'?'#2ecc71':l.status==='Izin'?'#f1c40f':'#e74c3c'}">${l.status}</span>
+                </div>
+            `).join('');
+        }
+
+        function toggleDark() { document.body.classList.toggle('dark-mode'); }
+        function logout() { localStorage.clear(); location.reload(); }
+        function exportCSV() {
+            const logs = JSON.parse(localStorage.getItem('th_logs') || '[]');
+            let csv = "Tanggal,Jam,Status\n" + logs.map(l => `${l.tanggal},${l.jam},${l.status}`).join('\n');
+            const blob = new Blob([csv], {type: 'text/csv'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'presensi.csv';
+            a.click();
+        }
+    </script>
+</body>
+</html>
